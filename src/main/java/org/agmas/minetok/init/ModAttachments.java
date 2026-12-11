@@ -26,7 +26,12 @@ public class ModAttachments {
             MTID.of("saved_ringtone").id,
             ringingAttachmentBuilder -> ringingAttachmentBuilder
                     .copyOnDeath()
-                    .initializer(()-> SoundEvents.MUSIC_DISC_FAR.key().identifier())
+                    .initializer(()-> SoundEvents.MUSIC_DISC_FAR
+                            //? if <26.4
+                            //.key()
+                            //? if >=26.4
+                            .unwrapKey().get()
+                            .identifier())
     );
 
     public static final AttachmentType<CompoundTag> PHONE_STATE = AttachmentRegistry.create(

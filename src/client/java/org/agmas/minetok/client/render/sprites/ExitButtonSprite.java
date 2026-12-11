@@ -1,6 +1,6 @@
 package org.agmas.minetok.client.render.sprites;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.agmas.minetok.client.MinetokClient;
 import org.agmas.minetok.api.PhoneTapInformation;
 import org.agmas.minetok.client.api.MTGraphics;
@@ -13,7 +13,7 @@ import java.awt.*;
 public class ExitButtonSprite extends Sprite {
 
     @Override
-    public void render(GuiGraphics graphics, PhoneTapInformation mouse, float renderDelta) {
+    public void render(GuiGraphicsExtractor graphics, PhoneTapInformation mouse, float renderDelta) {
         super.render(graphics, mouse, renderDelta);
         renderTopBar(graphics,mouse,renderDelta);
     }
@@ -33,7 +33,7 @@ public class ExitButtonSprite extends Sprite {
             }
         }
     }
-    public void renderTopBar(GuiGraphics graphics, PhoneTapInformation mouse, float renderDelta) {
+    public void renderTopBar(GuiGraphicsExtractor graphics, PhoneTapInformation mouse, float renderDelta) {
         graphics.fill(x,y, x+width, y+(padded ? 138 : 54), new Color(100,100,100,50).getRGB());
         if (MTGraphics.hoveringButton(mouse,x+16,((padded ? 84 : 2)+y),48,48)) {
             graphics.fill(x+12,y+(padded ? 84 : 2)-4,x+(16+48)+4,y+(padded ? 132 : 50)+4,-1);

@@ -87,6 +87,9 @@ stonecutter {
 		replace 'poseStack.mulPose', 'poseStack.rotate'
 		replace 'ItemInHandRenderer', 'FirstPersonHandsAndItemsRenderer'
 	}
+	replacements.string(stonecutter.current.parsed >= '26.4', 'guipipeline') {
+		replace 'RenderPipelines', 'GuiPipeline'
+	}
 }
 
 processResources {

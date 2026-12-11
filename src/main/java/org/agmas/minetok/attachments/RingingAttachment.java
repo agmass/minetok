@@ -31,7 +31,12 @@ public class RingingAttachment {
         }
     };
 
-    public Identifier ringtone = SoundEvents.MUSIC_DISC_FAR.key().identifier();
+    public Identifier ringtone = SoundEvents.MUSIC_DISC_FAR
+            //? if <26.4
+            //.key()
+            //? if >=26.4
+            .unwrapKey().get()
+            .identifier();
     public UUID callingId = null;
     public boolean recieving = false;
     public boolean isPlayingSound = false;

@@ -1,6 +1,6 @@
 package org.agmas.minetok.client.render.sprites.settings;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -39,7 +39,7 @@ public class SettingsApplicationSprite extends ExitButtonSprite implements Netwo
     }
 
     @Override
-    public void render(GuiGraphics graphics, PhoneTapInformation mouse, float renderDelta) {
+    public void render(GuiGraphicsExtractor graphics, PhoneTapInformation mouse, float renderDelta) {
         if (DebugModeSprite.ticked) {
             if (!options.contains(fakenetphone)) options.add(fakenetphone);
         }

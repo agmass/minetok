@@ -7,9 +7,9 @@ import com.mojang.authlib.GameProfile;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
@@ -47,7 +47,7 @@ public class MessagesApplication extends ExitButtonSprite implements NetworkSpri
     }
 
     @Override
-    public void render(GuiGraphics graphics, PhoneTapInformation mouse, float renderDelta) {
+    public void render(GuiGraphicsExtractor graphics, PhoneTapInformation mouse, float renderDelta) {
         if (messagingContainerSprite == null || messagingContainerSprite.transition < 1) {
             if (messagingContainerSprite != null) {
                 if (mouse.isClient) {
@@ -69,7 +69,7 @@ public class MessagesApplication extends ExitButtonSprite implements NetworkSpri
                 graphics.pose().pushMatrix();
                 MTGraphics.translate(graphics, Phone.SCREEN_WIDTH / 2f, 140);
                 MTGraphics.scale(graphics, 2, 2);
-                graphics.drawString(Minecraft.getInstance().font, Component.translatable("phone.messages.new_chat"), -Minecraft.getInstance().font.width(Component.translatable("phone.messages.new_chat"))/2, 0, -1);
+                graphics.text(Minecraft.getInstance().font, Component.translatable("phone.messages.new_chat"), -Minecraft.getInstance().font.width(Component.translatable("phone.messages.new_chat"))/2, 0, -1);
                 graphics.pose().popMatrix();
             }
 
@@ -120,11 +120,11 @@ public class MessagesApplication extends ExitButtonSprite implements NetworkSpri
                             }
                         }
                     }
-                    PlayerFaceRenderer.
+                    PlayerFaceExtractor.
                             //? if <=1.21.11
-                                    draw
+                                    //draw
                             //? if >1.21.11
-                            //extractRenderState
+                            extractRenderState
                                     (graphics, profile.getSkin(), marginX, marginY + (spacing * i), 48);
                     graphics.pose().pushMatrix();
                     MTGraphics.translate(graphics, marginX + 58, marginY + (spacing * i));
@@ -134,12 +134,12 @@ public class MessagesApplication extends ExitButtonSprite implements NetworkSpri
                     if (contactsAndPreview.containsKey(profile.getProfile().id())) {
                         String s = contactsAndPreview.get(profile.getProfile().id()).tryCollapseToString();
                         if (s != null)
-                            graphics.drawString(Minecraft.getInstance().font, s.length() <= 36 ? s : (s.substring(0,36) + "..."), 0, 0, selected ? Color.LIGHT_GRAY.getRGB() : Color.DARK_GRAY.getRGB(), false);
+                            graphics.text(Minecraft.getInstance().font, s.length() <= 36 ? s : (s.substring(0,36) + "..."), 0, 0, selected ? Color.LIGHT_GRAY.getRGB() : Color.DARK_GRAY.getRGB(), false);
                     }
                     graphics.pose().popMatrix();
                     MTGraphics.translate(graphics,0,-2);
                     MTGraphics.scale(graphics, 4);
-                    graphics.drawString(Minecraft.getInstance().font, profile.getProfile().name(), 0, 0, selected ? -1 : Color.LIGHT_GRAY.getRGB());
+                    graphics.text(Minecraft.getInstance().font, profile.getProfile().name(), 0, 0, selected ? -1 : Color.LIGHT_GRAY.getRGB());
                     graphics.pose().popMatrix();
                     i++;
                 }
@@ -154,10 +154,7 @@ public class MessagesApplication extends ExitButtonSprite implements NetworkSpri
             MTGraphics.translate(graphics, 100, 85);
             MTGraphics.scale(graphics, 5);
 
-            //? if >1.21.11
-            //textField.extractRenderState(graphics, (int) mouse.x, (int) mouse.y,renderDelta);
-            //? if <=1.21.11
-            textField.render(graphics, (int) mouse.x, (int) mouse.y, renderDelta);
+            MTGraphics.renderWidget(graphics,textField,mouse.x,mouse.y,renderDelta);
             if (MTGraphics.hoveringButton(mouse,80,70,600,70)) {
                 if (mouse.justTapped) {
                     MinetokClient.phone.selectedElement = textField;
@@ -265,7 +262,10 @@ public class MessagesApplication extends ExitButtonSprite implements NetworkSpri
             textField.setValue(NBTHelper.getStringOr(phoneData, "search", ""));
             scrollBarSprite.sync(NBTHelper.getCompoundOrEmpty(phoneData, "scroll"));
             contactsAndPreview.clear();
+            //? if >1.21.1
             for (String s : NBTHelper.getCompoundOrEmpty(phoneData, "contacts").keySet()) {
+            //? if <=1.21.1
+            //for (String s : NBTHelper.getCompoundOrEmpty(phoneData, "contacts").getAllKeys()) {
                 contactsAndPreview.put(UUID.fromString(s), Component.literal(NBTHelper.getStringOr(NBTHelper.getCompound(phoneData, "contacts"), s, "test")));
             }
         }

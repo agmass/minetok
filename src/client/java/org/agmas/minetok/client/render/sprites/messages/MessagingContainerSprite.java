@@ -3,9 +3,9 @@ package org.agmas.minetok.client.render.sprites.messages;
 import com.mojang.authlib.GameProfile;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -53,7 +53,7 @@ public class MessagingContainerSprite extends ExitButtonSprite implements Networ
     }
 
     @Override
-    public void render(GuiGraphics graphics, PhoneTapInformation mouse, float renderDelta) {
+    public void render(GuiGraphicsExtractor graphics, PhoneTapInformation mouse, float renderDelta) {
         if (!closing) {
             transition += renderDelta;
         } else {
@@ -99,7 +99,7 @@ public class MessagingContainerSprite extends ExitButtonSprite implements Networ
 
         graphics.pose().pushMatrix();
         forceScrollTime -= renderDelta;
-        forceScrollTime = Mth.clamp(forceScrollTime,0,1);
+        forceScrollTime = Math.clamp(forceScrollTime,0,1);
         renderedMessages.clear();
         MTGraphics.translate(graphics, 0, scroll + Mth.lerp(EasingHelper.outCirc(forceScrollTime), 0, forceScroll));
         for (MessageContainer message : messageSprites) {
@@ -134,10 +134,7 @@ public class MessagingContainerSprite extends ExitButtonSprite implements Networ
         MTGraphics.translate(graphics, 16, Phone.SCREEN_HEIGHT-200);
         MTGraphics.scale(graphics, 5);
 
-        //? if >1.21.11
-        //chatbox.extractRenderState(graphics, (int) mouse.x, (int) mouse.y,renderDelta);
-        //? if <=1.21.11
-        chatbox.render(graphics, (int) mouse.x, (int) mouse.y, renderDelta);
+        MTGraphics.renderWidget(graphics,chatbox,mouse.x,mouse.y,renderDelta);
         if (MTGraphics.hoveringButton(mouse,16,Phone.SCREEN_HEIGHT-200,600,70)) {
             if (mouse.justTapped) {
                 MinetokClient.phone.selectedElement = chatbox;
@@ -160,16 +157,16 @@ public class MessagingContainerSprite extends ExitButtonSprite implements Networ
         graphics.pose().pushMatrix();
         MTGraphics.translate(graphics,(float)((1.0-EasingHelper.outCirc(transition))*1280),0);
 
-        PlayerFaceRenderer.
+        PlayerFaceExtractor.
                 //? if <=1.21.11
-                        draw
+                        //draw
                 //? if >1.21.11
-                //extractRenderState
+                extractRenderState
                         (graphics, other.getSkin(), 80,84, 48);
         graphics.pose().pushMatrix();
         MTGraphics.translate(graphics, 140,84+8);
         MTGraphics.scale(graphics, 4);
-        graphics.drawString(Minecraft.getInstance().font, other.getProfile().name(), 0, 0, -1);
+        graphics.text(Minecraft.getInstance().font, other.getProfile().name(), 0, 0, -1);
         graphics.pose().popMatrix();
 
     }
@@ -187,9 +184,9 @@ public class MessagingContainerSprite extends ExitButtonSprite implements Networ
         super.charTypedWhileFocused(l);
         Minetok.LOGGER.info(l+"");
         //? if <26.3
-        if (l == 257) {
+        //if (l == 257) {
         //? if >=26.3
-        //if (l == 40) {
+        if (l == 40) {
             send();
         }
     }
@@ -216,12 +213,18 @@ public class MessagingContainerSprite extends ExitButtonSprite implements Networ
         closing = NBTHelper.getBooleanOr(phoneData, "closing",false);
         chatbox.setValue(NBTHelper.getStringOr(phoneData, "typing", ""));
         ArrayList<NetMessage> networkedMessages = new ArrayList<>();
+        //? if >1.21.1
         for (int i = 0; i < NBTHelper.getCompoundOrEmpty(phoneData, "messages").keySet().size(); i++) {
+        //? if <=1.21.1
+        //for (int i = 0; i < NBTHelper.getCompoundOrEmpty(phoneData, "messages").getAllKeys().size(); i++) {
             networkedMessages.add(new NetMessage(false,0,Component.literal("Uh oh")));
         }
+        //? if >1.21.1
         for (String s : NBTHelper.getCompoundOrEmpty(phoneData, "messages").keySet()) {
+        //? if <=1.21.1
+        //for (String s : NBTHelper.getCompoundOrEmpty(phoneData, "messages").getAllKeys()) {
             CompoundTag msgN = NBTHelper.getCompoundOrEmpty(NBTHelper.getCompoundOrEmpty(phoneData, "messages"), s);
-            networkedMessages.set(Integer.parseInt(s), new NetMessage(msgN.getBooleanOr("recieving", false), msgN.getLongOr("timestamp", 0), Component.literal(msgN.getStringOr("body", ""))));
+            networkedMessages.set(Integer.parseInt(s), new NetMessage(NBTHelper.getBooleanOr(msgN, "recieving", false), NBTHelper.getLongOr(msgN, "timestamp", 0L), Component.literal(NBTHelper.getStringOr(msgN, "body", ""))));
         }
         messages = networkedMessages.reversed();
         if (!messages.equals(networkedMessages))

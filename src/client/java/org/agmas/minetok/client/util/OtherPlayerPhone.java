@@ -23,7 +23,11 @@ public class OtherPlayerPhone {
     }
 
     public void uploadPlayerTexture() {
-        Minecraft.getInstance().getTextureManager().register(textureIdentifier.id, renderer);
+        //? if <26.4
+        //Minecraft.getInstance().getTextureManager().register
+        //? if >=26.4
+        Minecraft.getInstance().getTextureManager().registerProvider
+                (textureIdentifier.id, renderer);
     }
 
     public void removePlayerTexture() {

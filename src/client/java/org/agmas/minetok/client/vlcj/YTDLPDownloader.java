@@ -42,16 +42,21 @@ public class YTDLPDownloader {
     public static void logYtDLP() {
         new Thread(()->{
             for (Process process : installingProcess) {
-                    try {
-                        String s = new String(process.getInputStream().readAllBytes());
+                try {
+                    String s;
+                    if (process.getInputStream().available() > 0) {
+                        s = new String(process.getInputStream().readAllBytes());
                         if (!s.isEmpty())
                             Log.info(LogCategory.GENERAL, "[YT-DLP] " + s);
+                    }
+                    if (process.getErrorStream().available() > 0) {
                         s = new String(process.getErrorStream().readAllBytes());
                         if (!s.isEmpty())
                             Log.info(LogCategory.GENERAL, "[YT-DLP] " + s);
-                    } catch (IOException e) {
-                        throw new RuntimeException(e);
                     }
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
             }
         }).start();
     }

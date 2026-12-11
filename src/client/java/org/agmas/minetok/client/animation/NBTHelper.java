@@ -17,6 +17,13 @@ public class NBTHelper {
         //return tag.contains(name) ? tag.getString(name) : or;
     }
 
+    public static long getLongOr(CompoundTag tag, String name, long or) {
+        //? if >1.21.1
+        return tag.getLongOr(name, or);
+        //?if <=1.21.1
+        //return tag.contains(name) ? tag.getLong(name) : or;
+    }
+
     public static float getFloatOr(CompoundTag tag, String name, float or) {
         //? if >1.21.1
         return tag.getFloatOr(name, or);

@@ -24,28 +24,28 @@ import java.util.UUID;
 
 public class ModPackets {
     public static void init() {
-        PayloadTypeRegistry.playS2C()
+        PayloadTypeRegistry.clientboundPlay()
                 .register(ClientboundPhoneNotificationPacket.TYPE, ClientboundPhoneNotificationPacket.CODEC);
 
-        PayloadTypeRegistry.playS2C()
+        PayloadTypeRegistry.clientboundPlay()
                 .register(ClientboundRecieveMessageListPacket.TYPE, ClientboundRecieveMessageListPacket.CODEC);
 
-        PayloadTypeRegistry.playC2S()
+        PayloadTypeRegistry.serverboundPlay()
                 .register(ServerboundCallPacket.TYPE, ServerboundCallPacket.CODEC);
 
-        PayloadTypeRegistry.playC2S()
+        PayloadTypeRegistry.serverboundPlay()
                 .register(ServerboundPhoneStatePacket.TYPE, ServerboundPhoneStatePacket.CODEC);
 
-        PayloadTypeRegistry.playC2S()
+        PayloadTypeRegistry.serverboundPlay()
                 .register(ServerboundRequestMessagesPacket.TYPE, ServerboundRequestMessagesPacket.CODEC);
 
-        PayloadTypeRegistry.playC2S()
+        PayloadTypeRegistry.serverboundPlay()
                 .register(ServerboundCallResponsePacket.TYPE, ServerboundCallResponsePacket.CODEC);
 
-        PayloadTypeRegistry.playC2S()
+        PayloadTypeRegistry.serverboundPlay()
                 .register(ServerboundSendMessagePacket.TYPE, ServerboundSendMessagePacket.CODEC);
 
-        PayloadTypeRegistry.playC2S()
+        PayloadTypeRegistry.serverboundPlay()
                 .register(ServerboundRingtoneSetPacket.TYPE, ServerboundRingtoneSetPacket.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(ServerboundPhoneStatePacket.TYPE, (payload, context)->{
@@ -63,12 +63,12 @@ public class ModPackets {
             AttachmentTargetImpl attachmentTarget = ((AttachmentTargetImpl) context.player());
 
             //? if >=26.2 {
-            /*attachmentTarget.fabric_syncChange(ModAttachments.PHONE_STATE, new AttachmentChange(attachmentTarget.fabric_getSyncTargetInfo(), ModAttachments.PHONE_STATE, updateTag));
-            *///? } else if =26.1 {
+            attachmentTarget.fabric_syncChange(ModAttachments.PHONE_STATE, new AttachmentChange(attachmentTarget.fabric_getSyncTargetInfo(), ModAttachments.PHONE_STATE, updateTag));
+            //? } else if =26.1 {
             /*attachmentTarget.fabric_syncChange(ModAttachments.PHONE_STATE, AttachmentChange.create(attachmentTarget.fabric_getSyncTargetInfo(), ModAttachments.PHONE_STATE, updateTag, attachmentTarget.fabric_getRegistryAccess()));
              *///? } else if =1.21.11 {
-            attachmentTarget.fabric_syncChange(ModAttachments.PHONE_STATE, AttachmentChange.create(attachmentTarget.fabric_getSyncTargetInfo(), ModAttachments.PHONE_STATE, updateTag, attachmentTarget.fabric_getDynamicRegistryManager()));
-             //? } else if >1.21.1 {
+            /*attachmentTarget.fabric_syncChange(ModAttachments.PHONE_STATE, AttachmentChange.create(attachmentTarget.fabric_getSyncTargetInfo(), ModAttachments.PHONE_STATE, updateTag, attachmentTarget.fabric_getDynamicRegistryManager()));
+             *///? } else if >1.21.1 {
             /*attachmentTarget.fabric_syncChange(ModAttachments.PHONE_STATE, new AttachmentSyncPayloadS2C(List.of(AttachmentChange.create(attachmentTarget.fabric_getSyncTargetInfo(), ModAttachments.PHONE_STATE, updateTag, attachmentTarget.fabric_getDynamicRegistryManager()))));
              *///? }
         });

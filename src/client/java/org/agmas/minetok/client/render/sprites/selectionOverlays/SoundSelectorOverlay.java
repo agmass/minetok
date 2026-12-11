@@ -2,10 +2,11 @@ package org.agmas.minetok.client.render.sprites.selectionOverlays;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.WeighedSoundEvents;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -58,10 +59,13 @@ public class SoundSelectorOverlay extends Sprite implements NetworkSprite {
     public float prevScroll = 0;
     String oldSearch = "";
     List<Map.Entry<ResourceKey<SoundEvent>, SoundEvent>> soundArray = null;
-    SimpleSoundInstance exampleSound = SimpleSoundInstance.forUI(SoundEvents.MUSIC_DISC_FAR, 1f);
+    SimpleSoundInstance exampleSound = SimpleSoundInstance.forUI(SoundEvents.MUSIC_DISC_FAR
+    //? if <26.4
+    //        , 1f
+    );
 
     @Override
-    public void render(GuiGraphics graphics, PhoneTapInformation mouse, float renderDelta) {
+    public void render(GuiGraphicsExtractor graphics, PhoneTapInformation mouse, float renderDelta) {
         time = Math.clamp(time+renderDelta,0f,1f);
         exitBar.exitBarCapture(mouse);
         graphics.fill(-100,-100, Phone.SCREEN_WIDTH+100, Phone.SCREEN_HEIGHT+100, new Color(0,0,0, EasingHelper.outCirc(time)*0.5f).getRGB());
@@ -92,10 +96,12 @@ public class SoundSelectorOverlay extends Sprite implements NetworkSprite {
                 if (j >= soundArray.size()) break;
                 WeighedSoundEvents weighedSoundEvents = new SimpleSoundInstance(soundArray.get(j).getValue(), SoundSource.PLAYERS, 1f, 1f, Minecraft.getInstance().player.getRandom(), 0, 0, 0)
                         //? if <26.3
-                        .resolve
+                        //.resolve(Minecraft.getInstance().getSoundManager());
+                        //? if =26.3
+                        //.getOrResolve(Minecraft.getInstance().getSoundManager());
                         //? if >=26.3
-                        //.getOrResolve
-                                (Minecraft.getInstance().getSoundManager());
+                        .getSoundEvent();
+
                 Component name =weighedSoundEvents == null ? Component.literal(soundArray.get(j).getKey().identifier().toString()) : weighedSoundEvents.getSubtitle() == null ? Component.literal(soundArray.get(j).getKey().identifier().getPath()) : weighedSoundEvents.getSubtitle();
 
                 boolean selected = false;
@@ -109,7 +115,12 @@ public class SoundSelectorOverlay extends Sprite implements NetworkSprite {
                         if (mouse.justTapped) {
                             chosenIdentifier = soundArray.get(j).getKey().identifier();
                             Minecraft.getInstance().getSoundManager().stop(exampleSound);
-                            exampleSound = SimpleSoundInstance.forUI(soundArray.get(j).getValue(), 1f);
+                            exampleSound = SimpleSoundInstance.forUI(
+                            //? if <26.4
+                            //soundArray.get(j).getValue(), 1f
+                            //? if >=26.4
+                            Holder.direct(soundArray.get(j).getValue())
+                            );
                             Minecraft.getInstance().getSoundManager().play(exampleSound);
                             PhoneConfig.INSTANCE.ringtone = soundArray.get(j).getKey().identifier();
                             PhoneConfig.write();
@@ -133,7 +144,7 @@ public class SoundSelectorOverlay extends Sprite implements NetworkSprite {
                 graphics.pose().pushMatrix();
                 MTGraphics.translate(graphics, x + marginX + 52, y + 64 + (spacing * i));
                 MTGraphics.scale(graphics, 6, 6);
-                graphics.drawString(Minecraft.getInstance().font,
+                graphics.text(Minecraft.getInstance().font,
                         name.getString().substring(0, Math.min(name.getString().length(), selected ? 32 : 16)), 0, 0, -1);
                 graphics.pose().popMatrix();
                 MTGraphics.blit(graphics, texture, x + marginX, y + 64 + (spacing * i), x + marginX + 48, y + 64 + (spacing * i) + 48, 0, 1, 0, 1);
@@ -152,10 +163,7 @@ public class SoundSelectorOverlay extends Sprite implements NetworkSprite {
         MTGraphics.translate(graphics, x+84,y+1);
         MTGraphics.scale(graphics, 5);
 
-        //? if >1.21.11
-        //textField.extractRenderState(graphics, (int) mouse.x, (int) mouse.y,renderDelta);
-        //? if <=1.21.11
-        textField.render(graphics, (int) mouse.x, (int) mouse.y,renderDelta);
+        MTGraphics.renderWidget(graphics,textField,mouse.x, mouse.y, renderDelta);
         if (mouse.x+40 > x+52 && mouse.y+40 > y && mouse.x+40 < x+452 && mouse.y+40 < y+140) {
             if (mouse.justTapped) {
                 MinetokClient.phone.selectedElement = textField;

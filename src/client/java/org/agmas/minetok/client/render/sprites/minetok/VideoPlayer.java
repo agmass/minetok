@@ -1,6 +1,10 @@
 package org.agmas.minetok.client.render.sprites.minetok;
 
-import net.minecraft.client.gui.GuiGraphics;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import net.fabricmc.loader.impl.util.log.Log;
+import net.fabricmc.loader.impl.util.log.LogCategory;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import org.agmas.minetok.api.PhoneTapInformation;
 import org.agmas.minetok.client.MinetokClient;
@@ -28,7 +32,8 @@ public class VideoPlayer extends Sprite {
     }
 
     @Override
-    public void render(GuiGraphics graphics, PhoneTapInformation mouse, float renderDelta) {
+    public void render(GuiGraphicsExtractor graphics, PhoneTapInformation mouse, float renderDelta) {
+        handler.keepAliveTimeout = 0.5f;
         if (MinetokClient.phone.topSprite.overlays.isEmpty() && mouse.isClient && crashRightAfterOverlayClosed && !MinetokClient.phone.topSprite.closing) {
             MinetokClient.phone.topSprite.closing = true;
             MinetokClient.phone.topSprite.openingAppAnimation = 1;
@@ -44,7 +49,15 @@ public class VideoPlayer extends Sprite {
                 }
             }
         }
-        MTGraphics.blit(graphics, handler.textureId, 0,0,Phone.SCREEN_WIDTH,Phone.SCREEN_HEIGHT,0,1,0,1);
+
+        if (handler.texture != null) {
+            //? if <=1.21.11
+            //graphics.blit(handler.textureId,0,0,Phone.SCREEN_WIDTH,Phone.SCREEN_HEIGHT,0,1,0,1);
+            //? if >1.21.11 <26.4
+            //graphics.blit(handler.texture.getTexttureView(), handler.texture.getSampler(),0,0,Phone.SCREEN_WIDTH,Phone.SCREEN_HEIGHT,0,1,0,1);
+            //? if >=26.4
+            graphics.blit(handler.textureView, RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR),0,0,Phone.SCREEN_WIDTH,Phone.SCREEN_HEIGHT,0,1,0,1);
+        }
     }
 
     @Override

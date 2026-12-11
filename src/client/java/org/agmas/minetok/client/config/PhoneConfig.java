@@ -21,7 +21,12 @@ public class PhoneConfig {
     public boolean muteOtherPhones = false;
     public boolean disableRingingIndicator = false;
     public boolean muteRingtones = false;
-    public Identifier ringtone = SoundEvents.MUSIC_DISC_FAR.key().identifier();
+    public Identifier ringtone = SoundEvents.MUSIC_DISC_FAR
+            //? if <26.4
+            //.key()
+            //? if >=26.4
+            .unwrapKey().get()
+            .identifier();
 
     public static PhoneConfig parse() {
         PhoneConfig parsed = new PhoneConfig();

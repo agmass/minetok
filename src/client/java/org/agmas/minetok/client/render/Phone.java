@@ -1,15 +1,18 @@
 package org.agmas.minetok.client.render;
 
 //? if >=26.3
- //import net.minecraft.world.item.component.SwingAnimation;
+ import net.minecraft.world.item.component.SwingAnimation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 //? if >1.21.1 {
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+//? if <26.4
+//import net.minecraft.client.renderer.RenderPipelines;
+//? if >=26.4
+import net.minecraft.client.gui.GuiPipeline;
+ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 //? } else {
 /*import net.minecraft.client.renderer.MultiBufferSource;
@@ -45,9 +48,11 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
+//~ guipipeline
 public class Phone {
     public static int SCREEN_WIDTH = 720;
     public static int SCREEN_HEIGHT = 1280;
+    public static PhoneTapInformation overridingMouse = null;
 
     public GuiEventListener selectedElement = null;
     public boolean captured = false;
@@ -74,9 +79,11 @@ public class Phone {
     }
     MultiLineTextWidget debugWidget = new MultiLineTextWidget(Component.empty(), Minecraft.getInstance().font);
 
-    public void render(GuiGraphics graphics) {
+    public void render(GuiGraphicsExtractor graphics) {
+        overridingMouse = mouse;
         if (this == MinetokClient.phone)
             handleMouseInput();
+
 
         if (player.getAttached(ModAttachments.RINGING_ATTACHMENT_TYPE) != null && callingSprite == null) {
             callingSprite = new CallingSprite(player.getAttached(ModAttachments.RINGING_ATTACHMENT_TYPE).recieving, player.getAttached(ModAttachments.RINGING_ATTACHMENT_TYPE).callingId);
@@ -100,22 +107,30 @@ public class Phone {
 
         topSprite.render(graphics,mouse, Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks());
 
-
         graphics.blitSprite(
                 //? if >1.21.1
-                RenderPipelines.CROSSHAIR,
+                GuiPipeline.CROSSHAIR,
                 CROSSHAIR_SPRITE, (int)mouse.x, (int)mouse.y, 80, 80);
 
         if (debug) {
             MTGraphics.translate(graphics,Phone.SCREEN_WIDTH+40,0);
-            debugWidget.setMessage(Component.literal(NbtUtils.prettyPrint(createTag())));
+            //? if <26.1
+            //debugWidget.setMessage(Component.literal(NbtUtils.prettyPrint(createTag())));
+            //? if >=26.1
+            debugWidget.setMessage(NbtUtils.toPrettyComponent(createTag()));
             MTGraphics.scale(graphics,4);
-            debugWidget.render(graphics,0,0,0);
+            //? if <26.1
+            //debugWidget.render(graphics,0,0,0);
+            //? if >=26.1 && <26.4
+            //debugWidget.extractRenderState(graphics,0,0,0);
+            //? >=26.4
+            debugWidget.extractRenderState(graphics);
             graphics.pose().popMatrix();
         }
 
         if (mouse.justTapped)
             setDirty();
+        overridingMouse = null;
     }
     
     public void setDirty() {
@@ -133,13 +148,13 @@ public class Phone {
             mouse.rightClicking = false;
         }
 
-        if (Minecraft.getInstance().mouseHandler.isLeftPressed()) {
+        if (Minecraft.getInstance().options.keyAttack.isDown()) {
             mouse.justTapped = !mouse.tapping;
             captured = true;
             if (!mouse.tapping) {
                 player.swing(InteractionHand.MAIN_HAND
                     //? if >=26.3
-                    //, SwingAnimation.DEFAULT, true
+                    , SwingAnimation.DEFAULT, true
                 );
                 mouse.tappedX = mouse.x;
                 mouse.tappedY = mouse.y;
@@ -379,3 +394,4 @@ public class Phone {
       - (if ^ exists) overlay
      */
 }
+//~ !guipipeline

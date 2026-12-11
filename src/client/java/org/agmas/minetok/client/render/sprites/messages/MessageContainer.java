@@ -1,7 +1,7 @@
 package org.agmas.minetok.client.render.sprites.messages;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.MultiLineTextWidget;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -37,7 +37,7 @@ public class MessageContainer extends Sprite implements NetworkSprite {
     }
 
     @Override
-    public void render(GuiGraphics graphics, PhoneTapInformation mouse, float renderDelta) {
+    public void render(GuiGraphicsExtractor graphics, PhoneTapInformation mouse, float renderDelta) {
         graphics.pose().pushMatrix();
 
         MTGraphics.translate(graphics, x,y);
@@ -47,13 +47,10 @@ public class MessageContainer extends Sprite implements NetworkSprite {
 
         Component timecomp = Component.literal(Date.from(instant).getHours() + ":" + Date.from(instant).getMinutes());
 
-        graphics.drawString(Minecraft.getInstance().font, timecomp,(getWidth()-(Minecraft.getInstance().font.width(timecomp)/2))-16,getHeight()-3,Color.LIGHT_GRAY.getRGB());
+        graphics.text(Minecraft.getInstance().font, timecomp,(getWidth()-(Minecraft.getInstance().font.width(timecomp)/2))-16,getHeight()-3,Color.LIGHT_GRAY.getRGB());
         MTGraphics.translate(graphics, padding,padding);
         MTGraphics.scale(graphics,4);
-        //? if <26.1
-        messageWidget.render(graphics,0,0, renderDelta);
-        //? if >=26.1
-        //messageWidget.extractRenderState(graphics,0,0, renderDelta);
+        MTGraphics.renderWidget(graphics,messageWidget,mouse.x,mouse.y,renderDelta);
 
         graphics.pose().popMatrix();
         super.render(graphics, mouse, renderDelta);

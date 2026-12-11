@@ -12,9 +12,8 @@ import net.fabricmc.loader.impl.util.log.LogCategory;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 //? if >=26.2
-//import net.minecraft.client.PreferredGraphicsApi;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.PreferredGraphicsApi;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -114,24 +113,28 @@ public class TikTokApplication extends ExitButtonSprite implements NetworkSprite
     }
 
     @Override
-    public void render(GuiGraphics graphics, PhoneTapInformation mouse, float renderDelta) {
+    public void render(GuiGraphicsExtractor graphics, PhoneTapInformation mouse, float renderDelta) {
+        if (player.handler.keepAliveTimeout <= 0.1f) {
+            // we died bro LOL
+            player = new VideoPlayer(MinetokClient.currentlyRendering_phone);
+        }
         exitBarCapture(mouse);
         if (!MinetokClient.vlcEnabled) {
             MTGraphics.blitSprite(graphics, Identifier.withDefaultNamespace("textures/block/magma_block.png"), -8,-8,0,0, Phone.SCREEN_WIDTH+16, Phone.SCREEN_HEIGHT+16,128,128);
             graphics.pose().pushMatrix();
             MTGraphics.translate(graphics,Phone.SCREEN_WIDTH/2f,Phone.SCREEN_HEIGHT/2f);
             MTGraphics.scale(graphics,3);
-            graphics.drawString(Minecraft.getInstance().font, Component.translatable("phone.error.no_vlc"),-Minecraft.getInstance().font.width(Component.translatable("phone.error.no_vlc"))/2,0,Color.RED.getRGB());
+            graphics.text(Minecraft.getInstance().font, Component.translatable("phone.error.no_vlc"),-Minecraft.getInstance().font.width(Component.translatable("phone.error.no_vlc"))/2,0,Color.RED.getRGB());
             graphics.pose().popMatrix();
             super.render(graphics, mouse, renderDelta);
             return;
         }
         //? if >=26.2 {
-        /*if (mouse.isClient && Minecraft.getInstance().options.preferredGraphicsBackend().get().equals(PreferredGraphicsApi.VULKAN) && !warnedAboutVulkan) {
+        if (mouse.isClient && Minecraft.getInstance().options.preferredGraphicsBackend().get().equals(PreferredGraphicsApi.VULKAN) && !warnedAboutVulkan) {
             warnedAboutVulkan = true;
             MinetokClient.currentlyRendering_phone.addNetOverlay(MinetokOverlays.NOTIFICATION, new NotificationSprite(Component.translatable("phone.vulkan_warning"), false, MinetokClient.phone));
         }
-        *///? }
+        //? }
         YTDLPDownloader downloader = MinetokClient.currentlyRendering_phone.downloader;
         if (mouse.isClient) {
             if (!downloader.hasNextReel() && !YTDLPDownloader.isDownloadingVideo()) {
@@ -182,7 +185,7 @@ public class TikTokApplication extends ExitButtonSprite implements NetworkSprite
                 if (downloader.metadataAndComments().exists()) {
                     parseMetadata(downloader.metadataAndComments());
                 }
-                player.handler.mediaPlayer.media().play("ytdlp/" + downloader.prefix + "/reel1.mp4");
+                player.handler.startPlaying("ytdlp/" + downloader.prefix + "/reel1.mp4");
                 player.handler.mediaPlayer.controls().setRepeat(false);
                 MinetokClient.phone.networkDirty = true;
             }
@@ -217,27 +220,9 @@ public class TikTokApplication extends ExitButtonSprite implements NetworkSprite
 
         graphics.pose().pushMatrix();
         MTGraphics.scale(graphics, 3,3);
-        graphics.drawString(Minecraft.getInstance().font, "its loading ok let it think", 4, 32, Color.WHITE.getRGB());
+        graphics.text(Minecraft.getInstance().font, "its loading ok let it think", 4, 32, Color.WHITE.getRGB());
         graphics.pose().popMatrix();
 
-        if (downloader.hasNextReel() && downloader.nextThumbnail().exists()) {
-            if (!thumbnailState) {
-                try {
-                    image = NativeImage.read(new FileInputStream(downloader.nextThumbnail()));
-                    thumbnailTexture = new DynamicTexture(
-                            //? if >1.21.1
-                            ()->"thumbnailTexture",
-                            image);
-                    Minecraft.getInstance().getTextureManager().register(MTID.of(MinetokClient.currentlyRendering_phone.player.getStringUUID() + "-thumbnail").id, thumbnailTexture);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    image = null;
-                }
-            }
-            thumbnailState = true;
-        } else {
-            thumbnailState = false;
-        }
         graphics.pose().pushMatrix();
         float scale = Mth.lerp(commentsTransition, 1f, 0.4f);
         MTGraphics.translate(graphics, (Phone.SCREEN_WIDTH/2f) - (Phone.SCREEN_WIDTH*scale)/2f,0);
@@ -254,13 +239,13 @@ public class TikTokApplication extends ExitButtonSprite implements NetworkSprite
             graphics.pose().pushMatrix();
             MTGraphics.translate(graphics, 32,Phone.SCREEN_HEIGHT-260);
             MTGraphics.scale(graphics, 3,3);
-            graphics.drawString(Minecraft.getInstance().font, metadata.title(), 0, 0, -1);
+            graphics.text(Minecraft.getInstance().font, metadata.title(), 0, 0, -1);
             graphics.pose().popMatrix();
 
             graphics.pose().pushMatrix();
             MTGraphics.translate(graphics, 32,Phone.SCREEN_HEIGHT-208);
             MTGraphics.scale(graphics, 2,2);
-            graphics.drawString(Minecraft.getInstance().font, Component.literal(metadata.author()).append(Component.translatable("phone.minetok.followers", metadata.followers()).withStyle(ChatFormatting.DARK_GRAY)), 0, 0, -1);
+            graphics.text(Minecraft.getInstance().font, Component.literal(metadata.author()).append(Component.translatable("phone.minetok.followers", metadata.followers()).withStyle(ChatFormatting.DARK_GRAY)), 0, 0, -1);
             graphics.pose().popMatrix();
 
             graphics.pose().pushMatrix();
@@ -280,12 +265,12 @@ public class TikTokApplication extends ExitButtonSprite implements NetworkSprite
             }
             MTGraphics.translate(graphics, 32 - (Minecraft.getInstance().font.width((metadata.likes() + (likedCurrentReel ? 1 : 0))+"")),68);
             MTGraphics.scale(graphics, 2,2);
-            graphics.drawString(Minecraft.getInstance().font, (metadata.likes() + (likedCurrentReel ? 1 : 0))+"", 0,0,-1);
+            graphics.text(Minecraft.getInstance().font, (metadata.likes() + (likedCurrentReel ? 1 : 0))+"", 0,0,-1);
             graphics.pose().popMatrix();
 
             graphics.pose().pushMatrix();
             MTGraphics.translate(graphics, Phone.SCREEN_WIDTH-96,Phone.SCREEN_HEIGHT-508);
-            MTGraphics.blit(graphics, Identifier.withDefaultNamespace("textures/gui/sprites/hud/heart/container.png"), 0,0,64,64,0,1,0,1);
+            MTGraphics.blit(graphics, MTID.of("textures/gui/comment.png").id, 0,0,64,64,0,1,0,1);
 
             if (mouse.x+40 > Phone.SCREEN_WIDTH-96 && mouse.y+40 > Phone.SCREEN_HEIGHT-508) {
                 if (mouse.x+40 < Phone.SCREEN_WIDTH-16 && mouse.y+40 < Phone.SCREEN_HEIGHT-444) {
@@ -297,11 +282,12 @@ public class TikTokApplication extends ExitButtonSprite implements NetworkSprite
             }
             MTGraphics.translate(graphics, 32 - (Minecraft.getInstance().font.width(metadata.comments().size()+"")),68);
             MTGraphics.scale(graphics, 2,2);
-            graphics.drawString(Minecraft.getInstance().font, metadata.comments().size()+"", 0,0,-1);
+            graphics.text(Minecraft.getInstance().font, metadata.comments().size()+"", 0,0,-1);
             graphics.pose().popMatrix();
 
             if (mouse.justReleased && mouse.tappedY < 512 && mouse.y < 512) {
                 commentsOpen = false;
+                eatInputYumYumYum = false;
             }
             if (commentsOpen) {
                 commentsTransition += renderDelta;
@@ -311,9 +297,6 @@ public class TikTokApplication extends ExitButtonSprite implements NetworkSprite
             commentsTransition = Math.clamp(commentsTransition,0f,1f);
         } else {
             commentsTransition = 0;
-        }
-        if (thumbnailTexture != null) {
-            MTGraphics.blit(graphics, MTID.of(MinetokClient.currentlyRendering_phone.player.getStringUUID() + "-thumbnail").id, 0,Phone.SCREEN_HEIGHT, Phone.SCREEN_WIDTH, Phone.SCREEN_HEIGHT, 0,1,0,1);
         }
         graphics.pose().popMatrix();
 
@@ -357,7 +340,7 @@ public class TikTokApplication extends ExitButtonSprite implements NetworkSprite
         } else {
             timeSinceMovedMouse = 0;
         }
-        timeSinceMovedMouse = Mth.clamp(timeSinceMovedMouse,0,1);
+        timeSinceMovedMouse = Math.clamp(timeSinceMovedMouse,0,1);
 
         graphics.pose().pushMatrix();
         if (timeSinceMovedMouse > 0.3) {
@@ -369,21 +352,14 @@ public class TikTokApplication extends ExitButtonSprite implements NetworkSprite
 
     public float timeSinceMovedMouse = 0;
 
-    DynamicTexture thumbnailTexture;
-    NativeImage image = null;
-    public boolean thumbnailState = false;
     public boolean likedCurrentReel = false;
     public float scroll = 0;
 
 
     @Override
-    public void unfocusedRender() {
-        super.unfocusedRender();
-    }
-
-    @Override
     public void destroy() {
         player.destroy();
+        player = null;
     }
 
     public String net_currentReel = "";
